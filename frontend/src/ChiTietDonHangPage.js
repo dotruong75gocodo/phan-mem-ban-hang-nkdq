@@ -3330,7 +3330,7 @@ const displayProductName = currentProd
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '4px', color: '#475569', textAlign: 'left' }}>
                 Số Lượng:
               </label>
-              <input type="number" step="any" value={popupItem.quantity ?? ''} placeholder="0" onChange={(e) => handlePopupFieldChange('quantity', e.target.value)} style={{ width: '100%', padding: '7px', border: '1px solid #cbd5e1', borderRadius: '4px', boxSizing: 'border-box', fontSize: '0.85rem' }} />
+              <input ref={quantityInputRef} type="number" step="any" value={popupItem.quantity ?? ''} placeholder="0" onChange={(e) => handlePopupFieldChange('quantity', e.target.value)} style={{ width: '100%', padding: '7px', border: '1px solid #cbd5e1', borderRadius: '4px', boxSizing: 'border-box', fontSize: '0.85rem' }} />
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '4px', color: '#475569', textAlign: 'left' }}>
@@ -3453,54 +3453,130 @@ const displayProductName = currentProd
 export default ChiTietDonHangPage;
 
 // 🚀 COMPONENT CÁCH LY LOGIC - ĐÃ ĐỒNG BỘ GỌI API MYSQL KHÔNG LAG TỪ DONHANGPAGE
-const ProductSearchInput = ({ item, index, products, orderDetails,
-setOrderDetails, recalculateOrderTotals, orderInfo, fetchProducts, customers, determineProductPrice, calculateRowMetrics, onSelectProduct }) => { // 🌟 THÊM PROP onSelectProduct ĐỂ DÙNG TRONG POPUP
+const ProductSearchInput = ({
+  item, index, products, orderDetails,
+  setOrderDetails, recalculateOrderTotals, orderInfo, fetchProducts, customers,
+  determineProductPrice, calculateRowMetrics, onSelectProduct, autoFocus = false,
+  onSelectSuccess = null
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const [typedText, setTypedText] = useState('');
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
 
-   // 🌟 SỬA LỖI AN TOÀN: Thêm dấu ?. đề phòng trường hợp item bị undefined khi gọi trong Popup
+  const inputRef = useRef(null);
+  const listRef = useRef(null);
+
+  const visibleProducts = products ? products.slice(0, 30) : [];
   const currentProd = products && products.find(p => p && p.product_code === item?.product_code);
+
+  useEffect(() => {
+    if (autoFocus && inputRef.current) {
+      const timer = setTimeout(() => {
+        inputRef.current.focus();
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+  }, [autoFocus]);
 
   useEffect(() => {
     if (!item || !item.product_code) {
       setTypedText('');
     }
-  }, [item?.product_code]); // 🌟 SỬA TẠI ĐÂY: Theo dõi chính xác mã sản phẩm để kích hoạt xóa chữ cũ
+  }, [item?.product_code]);
 
-  // Khi đang mở tìm kiếm (isOpen = true) thì hiển thị chữ đang gõ (typedText).
-  // Khi đã chọn xong và đóng lại (isOpen = false) thì CHỈ HIỂN THỊ TÊN sản phẩm, ẩn mã sp đi.
-  // 🌟 SỬA TẠI ĐÂY: Thêm điều kiện (item?.product_code) để ép ô nhập liệu trống trơn khi chưa chọn sản phẩm mới
+  useEffect(() => {
+    setHighlightedIndex(0);
+  }, [products, isOpen]);
+
+  useEffect(() => {
+    if (isOpen && listRef.current) {
+      const activeEl = listRef.current.children[highlightedIndex + 1];
+      if (activeEl) {
+        activeEl.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }, [highlightedIndex, isOpen]);
+
+  const handleConfirmSelect = (p) => {
+    if (!p) return;
+
+    if (typeof onSelectProduct === 'function') {
+      onSelectProduct(p);
+      setIsOpen(false);
+      if (typeof onSelectSuccess === 'function') onSelectSuccess(p);
+      return;
+    }
+
+    if (orderDetails && typeof index !== 'undefined') {
+      const updated = [...orderDetails];
+      const currentItem = updated[index];
+
+      currentItem.product_code = p.product_code;
+      currentItem.specification = p.specification || 0;
+
+      currentItem.quantity = currentItem.quantity || 0;
+      currentItem.length_mm = currentItem.length_mm || 0;
+      currentItem.width_value = currentItem.width_value || 0;
+      currentItem.length_value = currentItem.length_value || 0;
+      currentItem.piece_quantity = currentItem.piece_quantity || 0;
+
+      const custObj = customers && customers.find(c => c.customer_id === orderInfo.customer_id);
+      const sliceKH = custObj ? custObj.customer_slice : '';
+
+      if (typeof determineProductPrice === 'function') {
+        currentItem.price = determineProductPrice(
+          p,
+          sliceKH,
+          currentItem.quantity,
+          currentItem.length_mm,
+          currentItem.width_value
+        );
+      }
+
+      if (typeof calculateRowMetrics === 'function') {
+        calculateRowMetrics(updated, index);
+      }
+      setOrderDetails(updated);
+      if (typeof recalculateOrderTotals === 'function') {
+        recalculateOrderTotals(updated, orderInfo);
+      }
+    }
+
+    setIsOpen(false);
+
+    if (typeof onSelectSuccess === 'function') {
+      onSelectSuccess(p);
+    }
+  };
+
   const displayName = isOpen ? typedText : (item?.product_code && currentProd ? currentProd.product_name : '');
 
   return (
     <div style={{ position: 'relative', overflow: 'visible', width: '100%' }}>
       <input
+        ref={inputRef}
         type="text"
         placeholder="Gõ mã hoặc tên để tìm..."
         className="product-search-input"
         value={displayName}
         onChange={(e) => {
           const val = e.target.value;
-          setTypedText(val); // Gõ chữ render nội bộ cực mượt không lag
+          setTypedText(val);
           setIsOpen(true);
 
           if (val === '') {
-            // 🌟 SỬA LỖI AN TOÀN: Chỉ chạy logic mảng nếu có truyền orderDetails và index đầy đủ
             if (orderDetails && typeof index !== 'undefined') {
               const updated = [...orderDetails];
               updated[index].product_code = '';
               setOrderDetails(updated);
             }
             if (typeof onSelectProduct === 'function') {
-              // Nếu dùng trong Popup, báo lên cha là sản phẩm đã bị xóa trống
               onSelectProduct(null);
             }
             if (typeof fetchProducts === 'function') {
-              fetchProducts(''); // Reset nạp lại danh sách mặc định
+              fetchProducts('');
             }
-          } 
-          // Kích hoạt tìm kiếm Backend nếu không phải chuỗi định dạng "[MÃ] TÊN" có sẵn
-          else if (!(val.startsWith('[') && val.includes('] '))) {
+          } else if (!(val.startsWith('[') && val.includes(']'))) {
             if (typeof fetchProducts === 'function') {
               fetchProducts(val);
             }
@@ -3509,135 +3585,131 @@ setOrderDetails, recalculateOrderTotals, orderInfo, fetchProducts, customers, de
         onFocus={() => {
           setTypedText(currentProd ? currentProd.product_name : '');
           setIsOpen(true);
-           }}
+        }}
         onBlur={() => {
-          // Tránh bị mất hiển thị chữ khi người dùng click ra ngoài mà chưa chọn sản phẩm
           setTimeout(() => setIsOpen(false), 200);
         }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
-            e.preventDefault(); 
-            setIsOpen(false);   
-            e.currentTarget.blur(); 
+            e.preventDefault();
+            setIsOpen(false);
+            e.currentTarget.blur();
+            return;
+          }
+
+          if (!isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            setIsOpen(true);
+            return;
+          }
+
+          if (isOpen && visibleProducts.length > 0) {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              setHighlightedIndex((prev) =>
+                prev < visibleProducts.length - 1 ? prev + 1 : 0
+              );
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              setHighlightedIndex((prev) =>
+                prev > 0 ? prev - 1 : visibleProducts.length - 1
+              );
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              e.stopPropagation();
+              const selectedProd = visibleProducts[highlightedIndex];
+              if (selectedProd) {
+                handleConfirmSelect(selectedProd);
+              }
+            }
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
           }
         }}
         style={{ width: '100%', padding: '6px', boxSizing: 'border-box', borderRadius: '4px', border: '1px solid #2196F3', fontWeight: 'bold' }}
         required
       />
 
-      {/* KHUNG DROPUP BUNG LÊN TRÊN ĐỂ TRÁNH BỊ CHE KHUẤT DƯỚI ĐÁY TRANG */}
       {isOpen && products && (
-        <div className="product-dropdown-container" style={{
-          position: 'absolute', 
-          zIndex: 999999,           // Tăng zIndex cao hẳn lên để không bị các ô nhập liệu che mất
-          top: '100%',              // Thay 'bottom' bằng 'top: 100%' để ép nó xổ từ đáy ô nhập liệu đi xuống
-          left: '0',
-          width: '550px',            // Đổi từ cố định '550px' sang '100%' để khung gợi ý rộng bằng khít với ô nhập liệu cho đẹp
-          backgroundColor: '#fff', 
-          border: '2px solid #2196F3',
-          borderRadius: '6px', 
-          maxHeight: '320px', 
-          overflowY: 'auto',
-          boxShadow: '0 6px 16px rgba(0,0,0,0.15)', // Đổi thành số dương để bóng đổ xuống dưới
-          marginTop: '4px'          // Khoảng cách hở một chút giữa ô nhập và danh sách gợi ý
-        }}>
-          <div style={{ textAlign: 'right', backgroundColor: '#f1f1f1', padding: '4px 8px', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 'bold', color: '#dc3545' }} onClick={() => setIsOpen(false)}>
-            [✕ Đóng]
+        <div
+          ref={listRef}
+          className="product-dropdown-container"
+          style={{
+            position: 'absolute',
+            zIndex: 999999,
+            top: '100%',
+            left: '0',
+            width: '550px',
+            backgroundColor: '#fff',
+            border: '2px solid #2196F3',
+            borderRadius: '6px',
+            maxHeight: '320px',
+            overflowY: 'auto',
+            boxShadow: '0 6px 16px rgba(0,0,0,0.15)',
+            marginTop: '4px'
+          }}
+        >
+          <div
+            style={{ textAlign: 'right', backgroundColor: '#f1f1f1', padding: '4px 8px', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 'bold', color: '#dc3545' }}
+            onClick={() => setIsOpen(false)}
+          >
+            [X Đóng]
           </div>
 
-          {products.length > 0 ? (
-            products.slice(0, 30).map(p => (
-              <div
-                key={p.product_code}
-                onMouseDown={(e) => {
-                  e.preventDefault(); // Giữ chặt con trỏ chuột không bị văng focus ô input
-                  
-                  // 🌟 TÌNH HUỐNG 1: Nếu gọi ở Popup Chỉnh sửa (Sử dụng callback onSelectProduct)
-                  if (typeof onSelectProduct === 'function') {
-                    onSelectProduct(p);
-                    setIsOpen(false);
-                    return;
-                  }
+          {visibleProducts.length > 0 ? (
+            visibleProducts.map((p, idx) => {
+              const isHighlighted = idx === highlightedIndex;
+              return (
+                <div
+                  key={p.product_code}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    handleConfirmSelect(p);
+                  }}
+                  onMouseEnter={() => setHighlightedIndex(idx)}
+                  style={{
+                    padding: '10px 12px',
+                    cursor: 'pointer',
+                    borderBottom: '1px solid #edf2f7',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    backgroundColor: isHighlighted ? '#dbeafe' : '#fff',
+                    borderLeft: isHighlighted ? '4px solid #2196F3' : '4px solid transparent'
+                  }}
+                >
+                  <img
+                    src={p.product_image || 'https://placeholder.com'}
+                    alt={p.product_name}
+                    style={{
+                      width: '42px',
+                      height: '42px',
+                      objectFit: 'cover',
+                      borderRadius: '4px',
+                      marginRight: '12px',
+                      border: '1px solid #ddd'
+                    }}
+                    onError={(e) => { e.target.src = 'https://placeholder.com'; }}
+                  />
 
-                  // 🌟 TÌNH HUỐNG 2: Chạy mặc định ở bảng danh sách ngoài
-                  if (orderDetails && typeof index !== 'undefined') {
-                    const updated = [...orderDetails];
-                    const currentItem = updated[index];
-                    
-                    // 1. Gán thông tin sản phẩm được chọn
-                    currentItem.product_code = p.product_code;
-                    currentItem.specification = p.specification || 0;
-                    
-                    // 2. Giữ nguyên giá trị cũ nếu đã có, nếu chưa có gán mặc định bằng 0
-                    currentItem.quantity = currentItem.quantity || 0;
-                    currentItem.length_mm = currentItem.length_mm || 0;
-                    currentItem.width_value = currentItem.width_value || 0;
-                    currentItem.length_value = currentItem.length_value || 0;
-                    currentItem.piece_quantity = currentItem.piece_quantity || 0;
-                    
-                    // 3. Kích hoạt nhảy đơn giá gợi ý tự động real-time theo đối tượng khách hàng
-                    const custObj = customers && customers.find(c => c.customer_id === orderInfo.customer_id);
-                    const sliceKH = custObj ? custObj.customer_slice : '';
-                    
-                    if (typeof determineProductPrice === 'function') {
-                      currentItem.price = determineProductPrice(
-                        p,
-                        sliceKH,
-                        currentItem.quantity,
-                        currentItem.length_mm,
-                        currentItem.width_value
-                      );
-                    }
+                  <div style={{ textAlign: 'left', flex: 1, paddingRight: '10px', fontSize: '1rem' }}>
+                    <span style={{ color: '#007bff', fontWeight: 'bold' }}>[{p.product_code}]</span> — {p.product_name}
+                  </div>
 
-                    // 4. Tính toán lại toàn bộ thành tiền dòng và tổng đơn hàng
-                    if (typeof calculateRowMetrics === 'function') {
-                      calculateRowMetrics(updated, index);
-                    }
-                    setOrderDetails(updated);
-                    if (typeof recalculateOrderTotals === 'function') {
-                      recalculateOrderTotals(updated, orderInfo);
-                    }
-                  }
-                  setIsOpen(false); // Chọn xong đóng bảng gợi ý
-                }}
-                style={{ padding: '10px 12px', cursor: 'pointer', borderBottom: '1px solid #edf2f7', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#fff' }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#eef5ff'}
-                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#fff'}
-              >
-                <img 
-        src={p.product_image || 'https://placeholder.com'} // Sử dụng p.product_image, nếu trống sẽ hiện ảnh mặc định
-        alt={p.product_name}
-        style={{
-          width: '42px',
-          height: '42px',
-          objectFit: 'cover', // Giúp ảnh không bị móp méo
-          borderRadius: '4px',
-          marginRight: '12px',
-          border: '1px solid #ddd'
-        }}
-        // Tự động chuyển sang ảnh mặc định nếu đường dẫn từ server bị lỗi 404
-        onError={(e) => { e.target.src = 'https://placeholder.com'; }} 
-      />
-                
-                <div style={{ textAlign: 'left', flex: 1, paddingRight: '10px', fontSize: '1rem' }}>
-                  <span style={{ color: '#007bff', fontWeight: 'bold' }}>[{p.product_code}]</span> — {p.product_name}
-                </div>
-                
-                <span style={{ fontSize: '0.8rem', color: (Number(p.total_imported || 0) - Number(p.total_exported || 0)) <= 0 ? '#dc3545' : '#1b0691', fontWeight: 'bold' }}>
-                  📦 Kho: {Number(p.TonKho).toFixed(2)}
-                </span>
-
-                  {/* 🏷️ GIÁ SỈ: Đã ánh xạ chính xác sang trường wholesale_price */}
-                  {p.wholesale_price !== undefined && p.wholesale_price !== null && (
-                    <span style={{ fontSize: '0.8rem', color: '#16a34a', fontWeight: 'bold' }}>
-                      🏷️ Sỉ: {Number(p.wholesale_price).toLocaleString('vi-VN')} đ
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                    <span style={{ fontSize: '0.8rem', color: (Number(p.total_imported || 0) - Number(p.total_exported || 0)) <= 0 ? '#dc3545' : '#1b0691', fontWeight: 'bold' }}>
+                      📦 Kho: {Number(p.TonKho).toFixed(2)}
                     </span>
-                  )}
-              </div>
 
-
-
-            ))
+                    {p.wholesale_price !== undefined && p.wholesale_price !== null && (
+                      <span style={{ fontSize: '0.8rem', color: '#16a34a', fontWeight: 'bold' }}>
+                        🏷️ Sỉ: {Number(p.wholesale_price).toLocaleString('vi-VN')} đ
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })
           ) : (
             <div style={{ padding: '15px', color: '#999', textAlign: 'center', fontSize: '0.9rem' }}>
               ❌ Không tìm thấy vật tư phù hợp trong MySQL!
