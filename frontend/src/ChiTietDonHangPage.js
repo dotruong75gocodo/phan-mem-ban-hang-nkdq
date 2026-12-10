@@ -855,73 +855,83 @@ const handleConfirmPopupAndSave = async () => {
     // 2. Gửi API POST chèn dòng sản phẩm mới
     const response = await axios.post('/api/order-details', newRowPayload);
     
-    if (response.status === 201 || response.status === 200 || response.data) {
-      const addedRow = response.data.newRow || newRowPayload;
-if (!addedRow.product_name) {
-        addedRow.product_name = popupItem.product_name || ''; 
-      }
-      // 3. Cập nhật dòng con mới vào lưới danh sách vật tư
-      setOrderDetails(prev => {
-        const nextDetails = [...prev, addedRow];
-
-        // 🔥 CƠ CHẾ DỰ PHÒNG CHUẨN: Tự động tính toán lại toàn bộ đơn mẹ từ mảng thực tế nếu Backend thiếu trường
-        if (!response.data || response.data.net_amount === undefined) {
-          const calculatedNetAmount = nextDetails.reduce((sum, item) => 
-            sum + (safeNum(item.total_amount) - safeNum(item.chiet_khau)), 0
-          );
-          const calculatedTotalAmount = calculatedNetAmount + safeNum(orderInfo.old_debt);
-          const calculatedCurrentDebt = orderInfo.order_slice === 'no' 
-            ? (calculatedTotalAmount - safeNum(orderInfo.customer_paid)) 
-            : 0;
-          const calculatedTotalProfit = nextDetails.reduce((sum, item) => 
-            sum + (parseFloat(item.profit) || 0), 0
-          );
-
-          setOrderInfo(prevOrderInfo => prevOrderInfo ? {
-            ...prevOrderInfo,
-            net_amount: calculatedNetAmount,
-            total_amount: calculatedTotalAmount,
-            current_debt: calculatedCurrentDebt,
-            total_profit: calculatedTotalProfit
-          } : null);
+          if (response.status === 201 || response.status === 200 || response.data) {
+        // 3. TẢI LẠI DANH SÁCH LƯỚI SẢN PHẨM TỪ DATABASE ĐỂ LẤY ĐẦY ĐỦ ID THẬT CỦA DÒNG MỚI
+        try {
+          const detailsResponse = await axios.get(`/api/orders/${orderInfo.order_id}/details`);
+          if (detailsResponse.data) {
+            const freshDetails = Array.isArray(detailsResponse.data)
+              ? detailsResponse.data
+              : (detailsResponse.data.data || []);
+            setOrderDetails(freshDetails);
+          }
+        } catch (fetchErr) {
+          console.error("❌ Lỗi tải lại lưới sản phẩm sau khi thêm:", fetchErr);
+          // Dự phòng nếu mất mạng tạm thời thì vẫn hiện dòng tạm lên màn hình
+          const addedRow = response.data.newRow || newRowPayload;
+          if (!addedRow.product_name) {
+            addedRow.product_name = popupItem.product_name || '';
+          }
+          setOrderDetails(prev => [...prev, addedRow]);
         }
 
-        return nextDetails;
-      });
+        // 4. ĐỒNG BỘ SỐ TỔNG ĐƠN MẸ
+        if (response.data && response.data.net_amount !== undefined) {
+          setOrderInfo(prevOrderInfo => prevOrderInfo ? {
+            ...prevOrderInfo,
+            net_amount: response.data.net_amount,
+            total_amount: response.data.total_amount,
+            current_debt: response.data.current_debt,
+            total_profit: response.data.total_profit !== undefined
+              ? response.data.total_profit
+              : prevOrderInfo.total_profit
+          } : null);
+        } else {
+          // Dự phòng tự tính tổng nếu Backend không trả về
+          setOrderDetails(currentList => {
+            const calculatedNetAmount = currentList.reduce((sum, item) =>
+              sum + (safeNum(item.total_amount) - safeNum(item.chiet_khau)), 0
+            );
+            const calculatedTotalAmount = calculatedNetAmount + safeNum(orderInfo.old_debt);
+            const calculatedCurrentDebt = orderInfo.order_slice === 'no'
+              ? (calculatedTotalAmount - safeNum(orderInfo.customer_paid))
+              : 0;
+            const calculatedTotalProfit = currentList.reduce((sum, item) =>
+              sum + (parseFloat(item.profit) || 0), 0
+            );
 
-      // 🚀 ƯU TIÊN SỐ BACKEND: Nếu Backend trả về số chuẩn, ép thẳng số này lên đơn mẹ
-      if (response.data && response.data.net_amount !== undefined) {
-        setOrderInfo(prevOrderInfo => prevOrderInfo ? {
-          ...prevOrderInfo,
-          net_amount: response.data.net_amount,
-          total_amount: response.data.total_amount,
-          current_debt: response.data.current_debt,
-          // Tính toán dự phòng riêng cho trường lợi nhuận nếu backend không trả về
-          total_profit: response.data.total_profit !== undefined 
-            ? response.data.total_profit 
-            : [...orderDetails, addedRow].reduce((sum, item) => sum + (parseFloat(item.profit) || 0), 0)
-        } : null);
+            setOrderInfo(prevOrderInfo => prevOrderInfo ? {
+              ...prevOrderInfo,
+              net_amount: calculatedNetAmount,
+              total_amount: calculatedTotalAmount,
+              current_debt: calculatedCurrentDebt,
+              total_profit: calculatedTotalProfit
+            } : null);
+
+            return currentList;
+          });
+        }
+
+        showAutoCloseToast('✅ Thêm sản phẩm thành công!');
+        setShowAddPopup(false); // Đóng cửa sổ nhập liệu
+
+        // Reset sạch bộ nhớ popupItem để lần sau mở popup trống trơn
+        setPopupItem({
+          product_code: '',
+          specification: 0,
+          quantity: 0,
+          length_mm: 0,
+          width_value: 0,
+          price: 0,
+          length_value: 0,
+          piece_quantity: 0,
+          chiet_khau: 0,
+          phi_ship: 0,
+          notes: '',
+          total_amount: 0
+        });
       }
 
-      showAutoCloseToast('✅ Thêm sản phẩm thành công!');
-      setShowAddPopup(false); // Đóng cửa sổ nhập liệu
-
-      // 🌟 ĐỒNG BỘ TRIỆT ĐỂ: Reset sạch bộ nhớ popupItem để lần sau mở popup trống trơn
-      setPopupItem({
-        product_code: '',
-        specification: 0,
-        quantity: 0,
-        length_mm: 0,
-        width_value: 0,
-        price: 0,
-        length_value: 0,
-        piece_quantity: 0,
-        chiet_khau: 0,
-        phi_ship: 0,
-        notes: '',
-        total_amount: 0
-      });
-    }
   } catch (error) {
     console.error("❌ Lỗi khi lưu dòng chi tiết sản phẩm:", error);
     alert(error.response?.data?.error || "Không thể lưu sản phẩm, vui lòng thử lại!");
@@ -2876,7 +2886,7 @@ const displayProductName = currentProd
       e.currentTarget.style.backgroundColor = '#28a745';
     }}
   >
-    ✨ Thêm sản phẩm
+    ✨ Thêm sản phẩm (F2)
   </button>
 </div>
 

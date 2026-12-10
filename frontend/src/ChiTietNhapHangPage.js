@@ -13,6 +13,10 @@ const ChiTietNhapHangPage = ({ purchaseId, onViewDetail, onBack, products = [] }
   const [showCopyPopup, setShowCopyPopup] = useState(false); // Popup copy dòng
 
   const [editingRowIndex, setEditingRowIndex] = useState(null);
+  const addQuantityInputRef = useRef(null);
+const editQuantityInputRef = useRef(null);
+
+
   const [popupItem, setPopupItem] = useState({
     product_code: '',
     quantity: 0,
@@ -68,17 +72,41 @@ const ChiTietNhapHangPage = ({ purchaseId, onViewDetail, onBack, products = [] }
 
       
   // Lắng nghe sự kiện phím tắt Escape để tự đóng cửa sổ Popup
-  useEffect(() => {
-    const handleEscapeKey = (event) => {
-      if (event.key === 'Escape') {
-        setShowAddPopup(false);
-        setShowEditPopup(false);
-        setShowCopyPopup(false);
+  // Lắng nghe phím tắt F2 (Mở nhanh Popup Thêm mới) & Escape (Đóng tất cả Popup)
+useEffect(() => {
+  const handleGlobalKeyDown = (event) => {
+    // 1. Bấm F2 để mở nhanh Popup Thêm Sản Phẩm
+    if (event.key === 'F2') {
+      event.preventDefault(); // Chặn hành vi mặc định của trình duyệt nếu có
+      
+      // Chỉ mở khi chưa có popup nào đang bật (tránh bấm nhầm F2 làm xóa mất dữ liệu đang nhập)
+      if (!showAddPopup && !showEditPopup && !showCopyPopup) {
+        setPopupItem({
+          product_code: '',
+          quantity: 0,
+          length_value: 0,
+          width_value: 0,
+          dien_tich: 0,
+          import_price: 0,
+          total_amount: 0,
+          notes: ''
+        });
+        setShowAddPopup(true);
       }
-    };
-    document.addEventListener('keydown', handleEscapeKey);
-    return () => document.removeEventListener('keydown', handleEscapeKey);
-  }, []);
+    }
+
+    // 2. Bấm Escape để đóng cửa sổ Popup đang mở
+    if (event.key === 'Escape') {
+      setShowAddPopup(false);
+      setShowEditPopup(false);
+      setShowCopyPopup(false);
+    }
+  };
+
+  document.addEventListener('keydown', handleGlobalKeyDown);
+  return () => document.removeEventListener('keydown', handleGlobalKeyDown);
+}, [showAddPopup, showEditPopup, showCopyPopup]);
+
 
   const formatNum = (val) => {
     return Number(val || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
@@ -533,61 +561,120 @@ const displayDate = (() => {
         e.currentTarget.style.backgroundColor = '#23a948';
       }}
     >
-      ➕ Thêm sản phẩm
+      ➕ Thêm sản phẩm (F2)
     </button>
   </div>
 
 
 
-      {/* --- POPUP THÊM MỚI --- */}
-      {showAddPopup && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 9999 }}>
-          <div style={{ backgroundColor: '#fff', padding: '25px', borderRadius: '8px', width: '450px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
-            <h3 style={{ marginTop: 0, color: '#2563eb', borderBottom: '2px solid #2563eb', paddingBottom: '10px' }}>📋 Thêm Sản Phẩm Vào Đơn Nhập</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '12px', marginTop: '15px' }}>
-              <div style={{ position: 'relative' }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#1e293b', display: 'block', marginBottom: '4px' }}>Chọn Vật Tư Sản Phẩm:</label>
-                <ProductSearchInput 
-                item={popupItem}  
-                onSelectProduct={handleSelectProductInPopup} 
-                placeholder="Gõ tìm mã hoặc tên vật tư..." />
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Số Lượng:</label>
-                  <input type="number" value={popupItem.quantity || ''} placeholder="0" onChange={(e) => handlePopupFieldChange('quantity', e.target.value)} style={{ width: '100%', padding: '6px', marginTop: '4px', border: '1px solid #ccc', borderRadius: '4px', boxSizing: 'border-box' }} />
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#1e293b', display: 'block', marginBottom: '4px' }}>Giá Nhập (đ):</label>
-                  <input type="number" placeholder="Nhập đơn giá..." value={popupItem.import_price !== undefined ? popupItem.import_price : ''} onChange={(e) => handlePopupPriceChange(e.target.value)} style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '4px', boxSizing: 'border-box', fontWeight: 'bold', color: '#dc2626' }} />
-                </div>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Chiều Dài (m):</label>
-                  <input type="number" step="any" value={popupItem.length_value || ''} placeholder="0" onChange={(e) => handlePopupFieldChange('length_value', e.target.value)} style={{ width: '100%', padding: '6px', marginTop: '4px', border: '1px solid #ccc', borderRadius: '4px', boxSizing: 'border-box' }} />
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Chiều Rộng (m):</label>
-                  <input type="number" step="any" value={popupItem.width_value || ''} placeholder="0" onChange={(e) => handlePopupFieldChange('width_value', e.target.value)} style={{ width: '100%', padding: '6px', marginTop: '4px', border: '1px solid #ccc', borderRadius: '4px', boxSizing: 'border-box' }} />
-                </div>
-              </div>
-              <div style={{ marginTop: '5px', padding: '10px', backgroundColor: '#f8fafc', borderRadius: '6px', border: '1px dashed #cbd5e1' }}>
-                <p style={{ margin: '4px 0', fontSize: '0.95rem' }}>📐 Diện Tích: <span style={{ fontWeight: 'bold', color: '#2563eb' }}>{popupItem.dien_tich} m²</span></p>
-                <p style={{ margin: '4px 0', fontSize: '0.95rem' }}>💰 Thành Tiền: <span style={{ fontWeight: 'bold', color: '#dc2626' }}>{popupItem.total_amount.toLocaleString('vi-VN')} đ</span></p>
-              </div>
-              <div>
-                <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Ghi Chú Vật Tư:</label>
-                <input type="text" value={popupItem.notes || ''} onChange={(e) => handlePopupFieldChange('notes', e.target.value)} style={{ width: '100%', padding: '6px', marginTop: '4px', border: '1px solid #ccc', borderRadius: '4px' }} />
-              </div>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px', borderTop: '1px solid #eee', paddingTop: '12px' }}>
-              <button onClick={() => setShowAddPopup(false)} style={{ padding: '8px 16px', backgroundColor: '#6c757d', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Hủy Bỏ</button>
-              <button onClick={handleConfirmAddProduct} style={{ padding: '8px 16px', backgroundColor: '#28a745', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>Xác Nhận Thêm</button>
-            </div>
+      {/* --- POPUP THÊM MỚI (ĐÃ ĐỒNG BỘ ENTER & BÀN PHÍM NHƯ CHI TIẾT ĐƠN HÀNG) --- */}
+{showAddPopup && (
+  <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 9999 }}>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        handleConfirmAddProduct();
+      }}
+      style={{ backgroundColor: '#fff', padding: '25px', borderRadius: '8px', width: '450px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}
+    >
+      <h3 style={{ marginTop: 0, color: '#2563eb', borderBottom: '2px solid #2563eb', paddingBottom: '10px' }}>➕ Thêm Sản Phẩm Vào Đơn Nhập</h3>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '12px', marginTop: '15px' }}>
+        <div style={{ position: 'relative' }}>
+          <label style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#1e293b', display: 'block', marginBottom: '4px' }}>Chọn Vật Tư Sản Phẩm:</label>
+          <ProductSearchInput
+            item={popupItem}
+            onSelectProduct={handleSelectProductInPopup}
+            placeholder="Gõ tìm mã hoặc tên vật tư..."
+            autoFocus={true}
+            onSelectSuccess={() => {
+              setTimeout(() => {
+                if (addQuantityInputRef.current) {
+                  addQuantityInputRef.current.focus();
+                  addQuantityInputRef.current.select();
+                }
+              }, 50);
+            }}
+          />
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+          <div>
+            <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Số Lượng:</label>
+            <input
+              ref={addQuantityInputRef}
+              type="number"
+              step="any"
+              value={popupItem.quantity || ''}
+              placeholder="0"
+              onChange={(e) => handlePopupFieldChange('quantity', e.target.value)}
+              style={{ width: '100%', padding: '6px', marginTop: '4px', border: '1px solid #ccc', borderRadius: '4px', boxSizing: 'border-box' }}
+            />
+          </div>
+          <div>
+            <label style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#1e293b', display: 'block', marginBottom: '4px' }}>Giá Nhập (đ):</label>
+            <input
+              type="number"
+              placeholder="Nhập đơn giá..."
+              value={popupItem.import_price !== undefined ? popupItem.import_price : ''}
+              onChange={(e) => handlePopupPriceChange(e.target.value)}
+              style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '4px', boxSizing: 'border-box', fontWeight: 'bold', color: '#dc2626' }}
+            />
           </div>
         </div>
-      )}
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+          <div>
+            <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Chiều Dài (m):</label>
+            <input
+              type="number"
+              step="any"
+              value={popupItem.length_value || ''}
+              placeholder="0"
+              onChange={(e) => handlePopupFieldChange('length_value', e.target.value)}
+              style={{ width: '100%', padding: '6px', marginTop: '4px', border: '1px solid #ccc', borderRadius: '4px', boxSizing: 'border-box' }}
+            />
+          </div>
+          <div>
+            <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Chiều Rộng (m):</label>
+            <input
+              type="number"
+              step="any"
+              value={popupItem.width_value || ''}
+              placeholder="0"
+              onChange={(e) => handlePopupFieldChange('width_value', e.target.value)}
+              style={{ width: '100%', padding: '6px', marginTop: '4px', border: '1px solid #ccc', borderRadius: '4px', boxSizing: 'border-box' }}
+            />
+          </div>
+        </div>
+
+        <div style={{ marginTop: '5px', padding: '10px', backgroundColor: '#f8fafc', borderRadius: '6px', border: '1px dashed #cbd5e1' }}>
+          <p style={{ margin: '4px 0', fontSize: '0.95rem' }}>📐 Diện Tích: <span style={{ fontWeight: 'bold', color: '#2563eb' }}>{popupItem.dien_tich} m²</span></p>
+          <p style={{ margin: '4px 0', fontSize: '0.95rem' }}>💰 Thành Tiền: <span style={{ fontWeight: 'bold', color: '#dc2626' }}>{popupItem.total_amount.toLocaleString('vi-VN')} đ</span></p>
+        </div>
+
+        <div>
+          <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Ghi Chú Vật Tư:</label>
+          <input
+            type="text"
+            value={popupItem.notes || ''}
+            onChange={(e) => handlePopupFieldChange('notes', e.target.value)}
+            style={{ width: '100%', padding: '6px', marginTop: '4px', border: '1px solid #ccc', borderRadius: '4px' }}
+          />
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px', borderTop: '1px solid #eee', paddingTop: '12px' }}>
+        <button type="button" onClick={() => setShowAddPopup(false)} style={{ padding: '8px 16px', backgroundColor: '#6c757d', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Hủy Bỏ</button>
+        <button type="submit" style={{ padding: '8px 16px', backgroundColor: '#28a745', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>Xác Nhận Thêm</button>
+      </div>
+    </form>
+  </div>
+)}
+
+
+
+
+
        {/* --- POPUP CHỈNH SỬA (Đã mở khóa cho phép đổi sản phẩm) --- */}
       {showEditPopup && (
         <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 9999 }}>
@@ -696,36 +783,62 @@ const displayDate = (() => {
 export default ChiTietNhapHangPage;
 // --- COMPONENT TÌM KIẾM ĐỘNG TỪ API (HỖ TRỢ TÌM CẢ MÃ + TÊN SIÊU MƯỢT, CHỐNG LAG KHÔNG CẦN TRUYỀN MẢNG PRODUCTS) ---
 // --- COMPONENT TÌM KIẾM ĐỘNG TỪ API (ĐÃ TÍCH HỢP HÌNH ẢNH, TỒN KHO & MỞ RỘNG KHUNG) ---
-const ProductSearchInput = ({ item, onSelectProduct, placeholder }) => {
+// --- COMPONENT TÌM KIẾM ĐỘNG TỪ API (ĐÃ TÍCH HỢP ĐIỀU HƯỚNG BÀN PHÍM & AUTO-FOCUS) ---
+const ProductSearchInput = ({ item, onSelectProduct, placeholder, autoFocus = false, onSelectSuccess = null }) => {
   const [isOpen, setIsOpen] = React.useState(false);
   const [typedText, setTypedText] = React.useState('');
-  const [searchResults, setSearchResults] = React.useState([]); // State lưu danh sách sản phẩm lấy từ API
+  const [searchResults, setSearchResults] = React.useState([]);
   const [isSearching, setIsSearching] = React.useState(false);
+  const [highlightedIndex, setHighlightedIndex] = React.useState(0);
 
-  // Hiển thị tên sản phẩm hiện tại (nếu đang đóng) hoặc chữ người dùng đang gõ (nếu đang mở popup)
+  const inputRef = React.useRef(null);
+  const listRef = React.useRef(null);
+
   const displayName = isOpen ? typedText : (item?.product_name || item?.product_code || '');
 
-  // 🔥 TỰ ĐỘNG GỌI API BACKEND KHI NGƯỜI DÙNG GÕ CHỮ
+  // Tự động focus vào ô tìm kiếm ngay khi Popup mở ra
+  useEffect(() => {
+    if (autoFocus && inputRef.current) {
+      const timer = setTimeout(() => {
+        inputRef.current.focus();
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+  }, [autoFocus]);
+
+  // Reset dòng bôi đậm về vị trí đầu tiên mỗi khi kết quả API thay đổi
+  useEffect(() => {
+    setHighlightedIndex(0);
+  }, [searchResults, isOpen]);
+
+  // Tự động cuộn thanh scroll danh sách theo phím Lên/Xuống
+  useEffect(() => {
+    if (isOpen && listRef.current) {
+      // +1 vì phần tử con đầu tiên (index 0) là thanh tiêu đề "[X Đóng]"
+      const activeEl = listRef.current.children[highlightedIndex + 1];
+      if (activeEl) {
+        activeEl.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }, [highlightedIndex, isOpen]);
+
+  // Tự động gọi API Backend khi người dùng gõ chữ
   useEffect(() => {
     if (!isOpen) return;
-    
-    // Cơ chế Debounce: Đợi người dùng dừng gõ phím 0.3 giây mới gọi mạng, tránh lag hệ thống
+
     const delayDebounceFn = setTimeout(async () => {
       try {
         setIsSearching(true);
-        const keyword = typedText.trim(); // Làm sạch khoảng trắng thừa
-        
-        // Gọi thẳng vào API sản phẩm có sẵn của bạn, truyền từ khóa search và lấy tối đa 20 dòng để chống lag
+        const keyword = typedText.trim();
         const response = await axios.get(`http://localhost:5000/api/products?search=${encodeURIComponent(keyword)}&limit=20&page=1`);
-        
-        // Đón nhận cấu trúc dữ liệu Object bọc mảng { data: [...] } từ server.js của bạn
+
         if (response.data && response.data.data) {
           setSearchResults(response.data.data);
         } else if (Array.isArray(response.data)) {
           setSearchResults(response.data);
         }
       } catch (err) {
-        console.error("❌ Lỗi tìm kiếm sản phẩm:", err);
+        console.error('❌ Lỗi tìm kiếm sản phẩm:', err);
       } finally {
         setIsSearching(false);
       }
@@ -734,107 +847,162 @@ const ProductSearchInput = ({ item, onSelectProduct, placeholder }) => {
     return () => clearTimeout(delayDebounceFn);
   }, [typedText, isOpen]);
 
+  // Hàm xử lý chung khi chọn sản phẩm (bằng chuột hoặc phím Enter)
+  const handleSelectItem = (p) => {
+    if (!p) return;
+    if (typeof onSelectProduct === 'function') {
+      onSelectProduct(p);
+    }
+    setIsOpen(false);
+    if (typeof onSelectSuccess === 'function') {
+      onSelectSuccess(p);
+    }
+  };
+
   return (
     <div style={{ position: 'relative', overflow: 'visible', width: '100%' }}>
       <input
+        ref={inputRef}
         type="text"
-        placeholder={placeholder || "Gõ mã hoặc tên để tìm..."}
+        placeholder={placeholder || 'Gõ mã hoặc tên để tìm...'}
         value={displayName}
-        onChange={(e) => { setTypedText(e.target.value); setIsOpen(true); }}
-        onFocus={() => { setTypedText(item?.product_name || ''); setIsOpen(true); }} // Gợi ý tên cũ để người dùng sửa nếu muốn
-        onKeyDown={(e) => { 
-          if (e.key === 'Escape') { 
-            e.preventDefault(); 
-            setIsOpen(false); 
-            e.currentTarget.blur(); 
-          } 
+        onChange={(e) => {
+          setTypedText(e.target.value);
+          setIsOpen(true);
+        }}
+        onFocus={() => {
+          setTypedText(item?.product_name || '');
+          setIsOpen(true);
+        }}
+        onBlur={() => {
+          setTimeout(() => setIsOpen(false), 200);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            setIsOpen(false);
+            e.currentTarget.blur();
+            return;
+          }
+
+          if (!isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            setIsOpen(true);
+            return;
+          }
+
+          if (isOpen && searchResults.length > 0) {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              setHighlightedIndex((prev) =>
+                prev < searchResults.length - 1 ? prev + 1 : 0
+              );
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              setHighlightedIndex((prev) =>
+                prev > 0 ? prev - 1 : searchResults.length - 1
+              );
+            } else if (e.key === 'Enter') {
+              e.preventDefault(); // Chặn form submit lưu đơn nhầm khi đang chọn vật tư
+              e.stopPropagation();
+              const selectedProd = searchResults[highlightedIndex];
+              if (selectedProd) {
+                handleSelectItem(selectedProd);
+              }
+            }
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+          }
         }}
         style={{ width: '100%', padding: '8px', boxSizing: 'border-box', borderRadius: '4px', border: '1px solid #2196F3', fontWeight: 'bold' }}
         required
       />
 
       {isOpen && (
-        <div className="product-dropdown-container" style={{ 
-          position: 'absolute', 
-          zIndex: 999999, // Ép nổi lên trên tất cả các ô input khác
-          top: '100%', 
-          left: '0', 
-          width: '550px', // 🛠️ ĐÃ MỞ RỘNG ĐỘ RỘNG KHUNG ĐỂ CHỨA VỪA ẢNH VÀ TỒN KHO
-          backgroundColor: '#fff', 
-          border: '2px solid #2196F3', 
-          borderRadius: '6px', 
-          maxHeight: '250px', // Giới hạn chiều cao vừa vặn
-          overflowY: 'auto', // Tự cuộn đứng khi danh sách dài
-          boxShadow: '0 6px 16px rgba(0,0,0,0.15)', 
-          marginTop: '4px' 
-        }}>
+        <div
+          ref={listRef}
+          className="product-dropdown-container"
+          style={{
+            position: 'absolute',
+            zIndex: 999999,
+            top: '100%',
+            left: '0',
+            width: '550px',
+            backgroundColor: '#fff',
+            border: '2px solid #2196F3',
+            borderRadius: '6px',
+            maxHeight: '250px',
+            overflowY: 'auto',
+            boxShadow: '0 6px 16px rgba(0,0,0,0.15)',
+            marginTop: '4px'
+          }}
+        >
           <div style={{ display: 'flex', justifyContent: 'space-between', backgroundColor: '#f1f1f1', padding: '6px 12px', fontSize: '0.75rem', fontWeight: 'bold' }}>
-            <span style={{ color: '#666' }}>{isSearching ? "⏳ Đang quét kho dữ liệu..." : `🔍 Tìm thấy ${searchResults.length} vật tư`}</span>
+            <span style={{ color: '#666' }}>{isSearching ? '⏳ Đang quét kho dữ liệu...' : `🔍 Tìm thấy ${searchResults.length} vật tư`}</span>
             <span style={{ cursor: 'pointer', color: '#dc3545' }} onClick={() => setIsOpen(false)}>[✕ Đóng]</span>
           </div>
 
           {searchResults.length > 0 ? (
-            searchResults.map(p => (
-              <div
-                key={p.product_code}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  if (typeof onSelectProduct === 'function') onSelectProduct(p);
-                  setIsOpen(false);
-                }}
-                style={{ 
-                  padding: '8px 12px', 
-                  cursor: 'pointer', 
-                  borderBottom: '1px solid #edf2f7',
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  backgroundColor: '#fff',
-                  gap: '12px'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#eef5ff'}
-                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#fff'}
-              >
-                {/* 📸 1. THÊM HÌNH ẢNH SẢN PHẨM PHÍA BÊN TRÁI */}
-                <img
-                  src={p.product_image || 'https://placeholder.com'}
-                  alt={p.product_name}
-                  style={{
-                    width: '42px',
-                    height: '42px',
-                    objectFit: 'cover', // Giúp ảnh không bị méo tỉ lệ
-                    borderRadius: '4px',
-                    border: '1px solid #ddd',
-                    flexShrink: 0
+            searchResults.map((p, idx) => {
+              const isHighlighted = idx === highlightedIndex;
+              return (
+                <div
+                  key={p.product_code}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    handleSelectItem(p);
                   }}
-                  onError={(e) => { e.target.src = 'https://placeholder.com'; }} // Dự phòng khi link ảnh die
-                />
+                  onMouseEnter={() => setHighlightedIndex(idx)}
+                  style={{
+                    padding: '8px 12px',
+                    cursor: 'pointer',
+                    borderBottom: '1px solid #edf2f7',
+                    display: 'flex',
+                    alignItems: 'center',
+                    backgroundColor: isHighlighted ? '#dbeafe' : '#fff',
+                    borderLeft: isHighlighted ? '4px solid #2196F3' : '4px solid transparent',
+                    gap: '12px'
+                  }}
+                >
+                  <img
+                    src={p.product_image || 'https://placeholder.com'}
+                    alt={p.product_name}
+                    style={{
+                      width: '42px',
+                      height: '42px',
+                      objectFit: 'cover',
+                      borderRadius: '4px',
+                      border: '1px solid #ddd',
+                      flexShrink: 0
+                    }}
+                    onError={(e) => { e.target.src = 'https://placeholder.com'; }}
+                  />
 
-                {/* 📝 2. HIỂN THỊ MÃ VÀ TÊN SẢN PHẨM PHẦN THÂN TRUNG TÂM */}
-                <div style={{ textAlign: 'left', flex: 1, fontSize: '0.9rem', lineHeight: '1.4' }}>
-                  <span style={{ color: '#007bff', fontWeight: 'bold' }}>[{p.product_code}]</span> — {p.product_name}
-                </div>
+                  <div style={{ textAlign: 'left', flex: 1, fontSize: '0.9rem', lineHeight: '1.4' }}>
+                    <span style={{ color: '#007bff', fontWeight: 'bold' }}>[{p.product_code}]</span> — {p.product_name}
+                  </div>
 
-                {/* 📦 3. THÊM THÔNG TIN TỒN KHO & GIÁ VỀ PHÍA BÊN PHẢI */}
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px', flexShrink: 0 }}>
-                  <span style={{ 
-                    fontSize: '0.8rem', 
-                    color: (Number(p.TonKho || p.ton_kho || 0) <= 0) ? '#dc3545' : '#1b0691', 
-                    fontWeight: 'bold' 
-                  }}>
-                    📦 Kho: {Number(p.TonKho || p.ton_kho || 0).toFixed(2)}
-                  </span>
-                  {(p.base_price || p.import_price) && (
-                    <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '500' }}>
-                      Giá gốc: {Number(p.base_price || p.import_price).toLocaleString('vi-VN')} đ
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px', flexShrink: 0 }}>
+                    <span style={{
+                      fontSize: '0.8rem',
+                      color: (Number(p.TonKho || p.ton_kho || 0) <= 0) ? '#dc3545' : '#1b0691',
+                      fontWeight: 'bold'
+                    }}>
+                      📦 Kho: {Number(p.TonKho || p.ton_kho || 0).toFixed(2)}
                     </span>
-                  )}
-                </div>
 
-              </div>
-            ))
+                    {(p.base_price || p.import_price) && (
+                      <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '500' }}>
+                        Giá gốc: {Number(p.base_price || p.import_price).toLocaleString('vi-VN')} đ
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })
           ) : (
             <div style={{ padding: '15px', color: '#999', textAlign: 'center', fontSize: '0.9rem' }}>
-              {isSearching ? "⏳ Hệ thống đang quét dữ liệu kho..." : "❌ Không tìm thấy vật tư phù hợp!"}
+              {isSearching ? '⏳ Hệ thống đang quét dữ liệu kho...' : '❌ Không tìm thấy vật tư phù hợp!'}
             </div>
           )}
         </div>
@@ -842,6 +1010,8 @@ const ProductSearchInput = ({ item, onSelectProduct, placeholder }) => {
     </div>
   );
 };
+
+
 
 
 // --- COMPONENT DÒNG BẢNG CHI TIẾT ---
