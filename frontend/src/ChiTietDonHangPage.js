@@ -37,7 +37,8 @@ const ChiTietDonHangPage = ({ orderId, onBack, onViewDetail,onViewCustomerDetail
   const [orderInfo, setOrderInfo] = useState(null);
   const [orderDetails, setOrderDetails] = useState([]);
   const [products, setProducts] = useState([]);
-  
+  const quantityInputRef = useRef(null);
+
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   // Thêm State để kiểm soát thông báo tự đóng
@@ -3294,6 +3295,15 @@ const displayProductName = currentProd
                 customers={customers}
                 determineProductPrice={determineProductPrice}
                 calculateRowMetrics={() => {}}
+                autoFocus={true} 
+  onSelectSuccess={() => {
+    setTimeout(() => {
+      if (quantityInputRef.current) {
+        quantityInputRef.current.focus();
+        quantityInputRef.current.select(); // Bôi đen sẵn số 0 để gõ số lượng ngay
+      }
+    }, 50);
+  }}
               />
             </div>
           </div>

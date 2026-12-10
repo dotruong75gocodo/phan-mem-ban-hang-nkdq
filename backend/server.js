@@ -64,7 +64,6 @@ db.connect((err) => {
   else console.log('✅ Đã kết nối thành công tới database MySQL (quan_ly_ban_hang)');
 });
 
-
 // ==========================================================
 // 🚀 API LẤY SẢN PHẨM (BẢN SỬA LỖI TÌM KIẾM KHÔNG DẤU HOÀN HẢO)
 // ==========================================================
