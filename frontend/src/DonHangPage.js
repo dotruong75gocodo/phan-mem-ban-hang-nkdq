@@ -85,6 +85,9 @@ const [localEditingOrder, setLocalEditingOrder] = useState(null);
   const [customerSearchTerm, setCustomerSearchTerm] = useState('');
   const [customerDropdownActive, setCustomerDropdownActive] = useState(false);
   const customerAreaRef = useRef(null);
+  const customerInputRef = useRef(null);
+const customerListRef = useRef(null);
+const [highlightedCustomerIndex, setHighlightedCustomerIndex] = useState(0);
   const [selectedOrderDetails, setSelectedOrderDetails] = useState([]);
   const [expandedOrderId, setExpandedOrderId] = useState(null);
 
@@ -124,27 +127,62 @@ const fetchOrders = async (page = orderPage, search = searchOrderTerm) => {
   }, []); 
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (customerAreaRef.current && !customerAreaRef.current.contains(event.target)) {
+  const handleClickOutside = (event) => {
+    if (customerAreaRef.current && !customerAreaRef.current.contains(event.target)) {
+      setCustomerDropdownActive(false);
+    }
+    if (!event.target.classList.contains('product-search-input') && !event.target.closest('.product-dropdown-container')) {
+      setActiveDropdown(null);
+    }
+  };
+
+  const handleGlobalKeyDown = (event) => {
+    // 1. Bấm F2: Mở khung tạo đơn mới & tự động focus vào ô Tìm chọn Khách Hàng
+    if (event.key === 'F2') {
+      event.preventDefault();
+      if (!isLocalEditModalOpen) {
+        setOrderId(generateOrderCode());
+        setShowCreateForm(true);
+        setTimeout(() => {
+          if (customerInputRef.current) {
+            customerInputRef.current.focus();
+            customerInputRef.current.select();
+          }
+          setCustomerDropdownActive(true);
+        }, 60);
+      }
+    }
+
+    // 2. Bấm Escape: Đóng dropdown nếu đang mở, nếu không thì đóng khung tạo đơn mới
+    if (event.key === 'Escape') {
+      if (customerDropdownActive) {
         setCustomerDropdownActive(false);
+      } else if (showCreateForm) {
+        setShowCreateForm(false);
       }
-      if (!event.target.classList.contains('product-search-input') && !event.target.closest('.product-dropdown-container')) {
-        setActiveDropdown(null);
-      }
-    };
-    const handleEscapeKey = (event) => {
-      if (event.key === 'Escape') {
-        setCustomerDropdownActive(false);
-        setActiveDropdown(null);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleEscapeKey);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleEscapeKey);
-    };
-  }, []);
+      setActiveDropdown(null);
+    }
+  };
+
+  document.addEventListener('mousedown', handleClickOutside);
+  document.addEventListener('keydown', handleGlobalKeyDown);
+  return () => {
+    document.removeEventListener('mousedown', handleClickOutside);
+    document.removeEventListener('keydown', handleGlobalKeyDown);
+  };
+}, [showCreateForm, customerDropdownActive, isLocalEditModalOpen]);
+
+// Tự động cuộn danh sách khách hàng theo phím mũi tên Lên/Xuống
+useEffect(() => {
+  if (customerDropdownActive && customerListRef.current) {
+    // +1 vì phần tử con đầu tiên (index 0) là dòng "[✕ Đóng]"
+    const activeEl = customerListRef.current.children[highlightedCustomerIndex + 1];
+    if (activeEl) {
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
+  }
+}, [highlightedCustomerIndex, customerDropdownActive]);
+
 
   // Thay thế đoạn useEffect [searchOrderInput] cũ ở Trang 5
 useEffect(() => {
@@ -281,105 +319,170 @@ useEffect(() => {
     <div style={{ padding: '10px', fontFamily: 'Arial, sans-serif' }}>
       
       <div style={{ marginBottom: '10px', textAlign: 'center' }}>
-        <button
-          type="button"
-          onClick={() => setShowCreateForm(!showCreateForm)}
-          style={{
-            padding: '10px 10px',
-            backgroundColor: showCreateForm ? '#dc3545' : '#28a745', 
-            color: '#fff', border: 'none', borderRadius: '5px', cursor: 'pointer',
-            fontWeight: 'bold', fontSize: '1rem', boxShadow: '0 4px 6px rgba(40, 167, 69, 0.2)'
-          }}
-        >
-          {showCreateForm ? '✕ Đóng khung tạo đơn' : '✨ Tạo đơn mới'}
-        </button>
+  <button
+    type="button"
+    onClick={() => {
+      const nextState = !showCreateForm;
+      setShowCreateForm(nextState);
+      if (nextState) {
+        setOrderId(generateOrderCode());
+        setTimeout(() => {
+          customerInputRef.current?.focus();
+          setCustomerDropdownActive(true);
+        }, 60);
+      }
+    }}
+    style={{
+      padding: '10px 10px',
+      backgroundColor: showCreateForm ? '#dc3545' : '#28a745',
+      color: '#fff',
+      border: 'none',
+      borderRadius: '5px',
+      cursor: 'pointer',
+      fontWeight: 'bold',
+      fontSize: '1rem',
+      boxShadow: '0 4px 6px rgba(40, 167, 69, 0.2)'
+    }}
+  >
+    {showCreateForm ? '✕ Đóng khung tạo đơn (Esc)' : '✨ Tạo đơn mới (F2)'}
+  </button>
+</div>
+
+{showCreateForm && (
+  <form onSubmit={handleSubmitOrder} style={{ display: 'grid', gap: '15px', marginBottom: '40px' }}>
+    <div style={{ display: 'flex', gap: '20px', backgroundColor: '#f8f9fa', padding: '15px', borderRadius: '5px', flexWrap: 'wrap' }}>
+      <div>
+        <label>Mã Đơn Hàng:</label><br />
+        <input type="text" value={orderId} readOnly style={{ backgroundColor: '#e9ecef', cursor: 'not-allowed', padding: '5px', borderRadius: '4px', border: '1px solid #ccc' }} />
       </div>
 
-      {showCreateForm && (
-        <form onSubmit={handleSubmitOrder} style={{ display: 'grid', gap: '15px', marginBottom: '40px' }}>
-          <div style={{ display: 'flex', gap: '20px', backgroundColor: '#f8f9fa', padding: '15px', borderRadius: '5px', flexWrap: 'wrap' }}>
-            <div>
-              <label>Mã Đơn Hàng:</label><br />
-              <input type="text" value={orderId} readOnly style={{ backgroundColor: '#e9ecef', cursor: 'not-allowed', padding: '5px', borderRadius: '4px', border: '1px solid #ccc' }} />
-            </div>
-            <div>
-              <label>Ngày Lập:</label><br />
-              <input type="date" value={orderDate} onChange={(e) => setOrderDate(e.target.value)} required style={{ padding: '4px', borderRadius: '4px', border: '1px solid #ccc' }} />
-            </div>
-            
-            {/* Ô Tìm Kiếm Khách Hàng Thông Minh Theo Mã KH và Tên */}
-            <div ref={customerAreaRef} style={{ position: 'relative', width: '280px' }}>
-              <label>Tìm chọn Khách Hàng:</label><br />
-              <input
-                type="text"
-                placeholder="🔍 Nhập Mã số hoặc Tên khách hàng..."
-                value={customerSearchTerm}
-                onFocus={(e) => { setCustomerDropdownActive(true); e.target.select(); }}
-                onClick={(e) => e.target.select()}
-                onChange={(e) => {
-                  setCustomerSearchTerm(e.target.value);
-                  setCustomerDropdownActive(true);
-                  if (!e.target.value) {
-                    setSelectedCustomerId('');
-                    setSelectedCustomerName('');
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    const cleanSearch = removeVietnameseTones(customerSearchTerm);
-                    const filteredCustomers = customers.filter(c => {
-                      const cleanId = removeVietnameseTones(c.customer_id || '');
-                      const cleanName = removeVietnameseTones(c.customer_name || '');
-                      return cleanId.includes(cleanSearch) || cleanName.includes(cleanSearch) || (c.phone_number && c.phone_number.includes(customerSearchTerm));
-                    });
-                    if (filteredCustomers.length > 0) {
-                      e.preventDefault(); 
-                      selectCustomerItem(filteredCustomers[0]);
-                      setCustomerDropdownActive(false); 
-                    }
-                  }
-                }}
-                style={{ width: '100%', padding: '5px', borderRadius: '4px', border: '1px solid #2196F3', outline: 'none' }}
-                required
-              />
+      <div>
+        <label>Ngày Lập:</label><br />
+        <input type="date" value={orderDate} onChange={(e) => setOrderDate(e.target.value)} required style={{ padding: '4px', borderRadius: '4px', border: '1px solid #ccc' }} />
+      </div>
 
-              {/* DROPDOWN MENU GỢI Ý MÃ KH KHÔNG DẤU */}
-              {customerDropdownActive && (
-                <div style={{ position: 'absolute', zIndex: 110, top: '55px', left: 0, right: 0, backgroundColor: '#fff', border: '2px solid #2196F3', borderRadius: '4px', maxHeight: '200px', overflowY: 'auto', boxShadow: '0 4px 8px rgba(0,0,0,0.1)' }}>
-                  <div style={{ textAlign: 'right', backgroundColor: '#f1f1f1', padding: '3px', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 'bold', color: '#dc3545' }} onClick={() => setCustomerDropdownActive(false)}>[✖ Đóng]</div>
-                  {customers.length > 0 ? (
-                    customers.map(c => (
-                      <div
-                        key={c.customer_id}
-                        onClick={() => selectCustomerItem(c)}
-                        style={{ padding: '8px 12px', cursor: 'pointer', borderBottom: '1px solid #eee', fontSize: '0.9rem', textAlign: 'left' }}
-                        onMouseEnter={(e) => e.target.style.backgroundColor = '#eef5ff'}
-                        onMouseLeave={(e) => e.target.style.backgroundColor = '#fff'}
-                      >
-                        🆔 <strong style={{ color: '#007bff' }}>{c.customer_id}</strong> — 👤 <span>{c.customer_name}</span> {c.phone_number ? ` (${c.phone_number})` : ''}
-                      </div>
-                    ))
-                  ) : (
-                    <div style={{ padding: '10px', color: '#888', fontStyle: 'italic', fontSize: '0.85rem', textAlign: 'center' }}>❌ Không tìm thấy khách hàng này...</div>
-                  )}
-                </div>
-              )}
+      {/* Ô Tìm Kiếm Khách Hàng Thông Minh Theo Mã KH và Tên */}
+      <div ref={customerAreaRef} style={{ position: 'relative', width: '280px' }}>
+        <label>Tìm chọn Khách Hàng:</label><br />
+        <input
+          ref={customerInputRef}
+          type="text"
+          placeholder="🔍 Nhập Mã số hoặc Tên khách hàng..."
+          value={customerSearchTerm}
+          onFocus={(e) => {
+            setCustomerDropdownActive(true);
+            setHighlightedCustomerIndex(0);
+            e.target.select();
+          }}
+          onClick={(e) => e.target.select()}
+          onChange={(e) => {
+            setCustomerSearchTerm(e.target.value);
+            setCustomerDropdownActive(true);
+            setHighlightedCustomerIndex(0);
+            if (!e.target.value) {
+              setSelectedCustomerId('');
+              setSelectedCustomerName('');
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              if (!customerDropdownActive) {
+                setCustomerDropdownActive(true);
+              } else if (customers.length > 0) {
+                setHighlightedCustomerIndex((prev) => (prev < customers.length - 1 ? prev + 1 : 0));
+              }
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              if (customerDropdownActive && customers.length > 0) {
+                setHighlightedCustomerIndex((prev) => (prev > 0 ? prev - 1 : customers.length - 1));
+              }
+            } else if (e.key === 'Enter') {
+              // Nếu dropdown đang mở -> Enter dùng để CHỌN khách hàng đang tô sáng (không submit form)
+              if (customerDropdownActive && customers.length > 0) {
+                e.preventDefault();
+                e.stopPropagation();
+                const picked = customers[highlightedCustomerIndex] || customers[0];
+                if (picked) {
+                  selectCustomerItem(picked);
+                  setCustomerDropdownActive(false);
+                }
+              }
+              // Nếu dropdown ĐÃ ĐÓNG (đã chọn khách hàng xong) -> Enter sẽ tự động kích hoạt nút LƯU ĐƠN HÀNG!
+            }
+          }}
+          style={{ width: '100%', padding: '5px', borderRadius: '4px', border: '1px solid #2196F3', outline: 'none' }}
+          required
+        />
+
+        {/* DROPDOWN MENU GỢI Ý MÃ KH */}
+        {customerDropdownActive && (
+          <div
+            ref={customerListRef}
+            style={{ position: 'absolute', zIndex: 110, top: '55px', left: 0, right: 0, backgroundColor: '#fff', border: '2px solid #2196F3', borderRadius: '4px', maxHeight: '200px', overflowY: 'auto', boxShadow: '0 4px 8px rgba(0,0,0,0.1)' }}
+          >
+            <div style={{ textAlign: 'right', backgroundColor: '#f1f1f1', padding: '3px', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 'bold', color: '#dc3545' }} onClick={() => setCustomerDropdownActive(false)}>
+              [✕ Đóng]
             </div>
 
-            <div>
-              <label>Slice ĐH:</label><br />
-              <input type="text" value={orderSlice} onChange={(e) => setOrderSlice(e.target.value)} placeholder="Chọn hoặc tự nhập..." list="order-slice-suggestions" style={{ padding: '5px', borderRadius: '4px', border: '1px solid #cbd5e1', width: '180px', outline: 'none' }} />
-              <datalist id="order-slice-suggestions">
-                {AVAILABLE_SLICES.map((slice) => <option key={slice.value} value={slice.value}>{slice.label}</option>)}
-              </datalist>
-            </div>
-<button type="submit" style={{ backgroundColor: '#ffc107', color: '#212529', fontWeight: 'bold', border: 'none', padding: '10px 20px', borderRadius: '5px', fontSize: '1.1rem', cursor: 'pointer' }}>
-            💾 LƯU ĐƠN HÀNG</button>
-
+            {customers.length > 0 ? (
+              customers.map((c, idx) => {
+                const isHighlighted = idx === highlightedCustomerIndex;
+                return (
+                  <div
+                    key={c.customer_id}
+                    onClick={() => {
+                      selectCustomerItem(c);
+                      setCustomerDropdownActive(false);
+                    }}
+                    onMouseEnter={() => setHighlightedCustomerIndex(idx)}
+                    style={{
+                      padding: '8px 12px',
+                      cursor: 'pointer',
+                      borderBottom: '1px solid #eee',
+                      fontSize: '0.9rem',
+                      textAlign: 'left',
+                      backgroundColor: isHighlighted ? '#dbeafe' : '#fff',
+                      borderLeft: isHighlighted ? '4px solid #2196F3' : '4px solid transparent'
+                    }}
+                  >
+                    🆔 <strong style={{ color: '#007bff' }}>{c.customer_id}</strong> — 👤 <span>{c.customer_name}</span> {c.phone_number ? `(${c.phone_number})` : ''}
+                  </div>
+                );
+              })
+            ) : (
+              <div style={{ padding: '10px', color: '#888', fontStyle: 'italic', fontSize: '0.85rem', textAlign: 'center' }}>
+                ❌ Không tìm thấy khách hàng này...
+              </div>
+            )}
           </div>
-                   
-        </form>
-      )}
+        )}
+      </div>
+
+      <div>
+        <label>Slice ĐH:</label><br />
+        <input
+          type="text"
+          value={orderSlice}
+          onChange={(e) => setOrderSlice(e.target.value)}
+          placeholder="Chọn hoặc tự nhập..."
+          list="order-slice-suggestions"
+          style={{ padding: '5px', borderRadius: '4px', border: '1px solid #cbd5e1', width: '180px', outline: 'none' }}
+        />
+        <datalist id="order-slice-suggestions">
+          {AVAILABLE_SLICES.map((slice) => (
+            <option key={slice.value} value={slice.value}>{slice.label}</option>
+          ))}
+        </datalist>
+      </div>
+
+      <button type="submit" style={{ backgroundColor: '#ffc107', color: '#212529', fontWeight: 'bold', border: 'none', padding: '10px 20px', borderRadius: '5px', fontSize: '1.1rem', cursor: 'pointer' }}>
+        💾 LƯU ĐƠN HÀNG
+      </button>
+    </div>
+  </form>
+)}
+
  {/* KHỐI 2: BẢNG LỊCH SỬ ĐƠN HÀNG */}
  <div style={{ marginTop: '10px', borderTop: '2px dashed #bbb', paddingTop: '20px' }}>
    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '15px', gap: '15px', flexWrap: 'wrap' }}>
