@@ -312,9 +312,12 @@ useEffect(() => {
 
 // NHẤN F2 ĐỂ MỞ NHANH POPUP THÊM SẢN PHẨM (BỔ SUNG MỚI)
     if (event.key === 'F2') {
-      event.preventDefault(); 
-      setShowAddPopup(true); 
-    }
+  event.preventDefault();
+  if (!showAddPopup && !showEditPopup) {
+    document.getElementById('btn-them-san-pham')?.click();
+  }
+}
+
 
  // 🌟 ĐOẠN 2: XỬ LÝ PHÍM ENTER THÔNG MINH THEO TỪNG VÙNG
       if (event.key === 'Enter') {
@@ -863,6 +866,7 @@ const handleConfirmPopupAndSave = async () => {
             const freshDetails = Array.isArray(detailsResponse.data)
               ? detailsResponse.data
               : (detailsResponse.data.data || []);
+              
             setOrderDetails(freshDetails);
           }
         } catch (fetchErr) {
@@ -2842,6 +2846,7 @@ const displayProductName = currentProd
   pointerEvents: 'none' // Giúp người dùng vẫn cuộn chuột hoặc click xuyên qua vùng trống xung quanh nút được
 }}>
   <button
+  id="btn-them-san-pham"
     type="button"
     onClick = {() => {
       setPopupItem({ 
@@ -3159,7 +3164,7 @@ const displayProductName = currentProd
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '4px', color: '#475569', textAlign: 'left' }}>
-                Quy cách gốc (Spec):
+                Quy cách:
               </label>
               <input type="text" value={popupItem.specification ?? 0} disabled style={{ width: '100%', padding: '7px', backgroundColor: '#e2e8f0', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.85rem', textAlign: 'center' }} />
             </div>
@@ -3181,16 +3186,49 @@ const displayProductName = currentProd
               </label>
               <input type="text" value={popupItem.profit ?? 0} disabled style={{ width: '100%', padding: '7px', backgroundColor: '#e2e8f0', borderRadius: '4px', border: '1px solid #cbd5e1', color: popupItem.profit >= 0 ? '#16a34a' : '#ef4444', fontWeight: 'bold', fontSize: '0.85rem', textAlign: 'center' }} />
             </div>
-          </div>
+          
+          
+  </div>
 
         </div> {/* Hết lưới 3 cột */}
 
         {/* Ô nhập ghi chú */}
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '15px', alignItems: 'start' }}>
+ 
         <div>
           <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '4px', color: '#475569', textAlign: 'left' }}>
             Ghi Chú :
           </label>
           <textarea value={popupItem.notes || ''} onChange={(e) => handleEditPopupFieldChange('notes', e.target.value)} placeholder="Nhập ghi chú riêng cho dòng vật tư này..." style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '4px', boxSizing: 'border-box', height: '50px', fontFamily: 'Arial, sans-serif', resize: 'none', fontSize: '0.85rem' }} />
+        </div>
+
+        <div>
+    <label style={{ display: 'block', fontWeight: 'bold', fontSize: '0.8rem', marginBottom: '4px', color: '#475569', textAlign: 'left' }}>
+      Slice dòng:
+    </label>
+    <select
+      value={popupItem.detail_slice || ''}
+      onChange={(e) => handleEditPopupFieldChange('detail_slice', e.target.value)}
+      style={{
+        width: '100%',
+        padding: '7px',
+        border: '1px solid #cbd5e1',
+        borderRadius: '4px',
+        backgroundColor: '#fff',
+        fontWeight: 'bold',
+        fontSize: '0.85rem',
+        cursor: 'pointer',
+        boxSizing: 'border-box'
+      }}
+    >
+      <option value="">-- Trống --</option>
+      {AVAILABLE_SLICES.map((slice) => (
+        <option key={slice.value} value={slice.value}>
+          {slice.label} ({slice.value})
+        </option>
+      ))}
+    </select>
+  </div>
         </div>
 
       </div> {/* Hết vùng nội dung scroll */}
