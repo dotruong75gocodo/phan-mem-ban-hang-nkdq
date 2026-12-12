@@ -204,7 +204,7 @@ function KhachHangPage(props) {
   };
   return (
     <div style={{ padding: '20px', fontFamily: 'Arial, sans-serif' }}>
-      <h2>DANH MỤC QUẢN LÝ KHÁCH HÀNG</h2>
+      
       
       {/* KHỐI FORM NỔI GIỮA MÀN HÌNH (POPUP MODAL) */}
       {isFormOpen && (

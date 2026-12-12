@@ -97,15 +97,20 @@ useEffect(() => {
 
     // 2. Bấm Escape để đóng cửa sổ Popup đang mở
     if (event.key === 'Escape') {
+    event.preventDefault();
+      if (showAddPopup || showEditPopup || showCopyPopup) {
       setShowAddPopup(false);
       setShowEditPopup(false);
       setShowCopyPopup(false);
+       } else if (typeof onBack === 'function') {
+        onBack();
+        }
     }
   };
 
   document.addEventListener('keydown', handleGlobalKeyDown);
   return () => document.removeEventListener('keydown', handleGlobalKeyDown);
-}, [showAddPopup, showEditPopup, showCopyPopup]);
+}, [showAddPopup, showEditPopup, showCopyPopup, onBack]);
 
 
   const formatNum = (val) => {
@@ -459,7 +464,7 @@ const displayDate = (() => {
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px', borderBottom: '1px solid #e2e8f0', paddingBottom: '15px' }}>
         <button onClick={onBack} 
         style={{ padding: '8px 16px', backgroundColor: '#64748b', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
-          ⬅️ Quay Lại Danh Sách</button>
+          ⬅️ Quay Lại (esc)</button>
         <button onClick={() => window.print()} 
         style={{ padding: '8px 16px', backgroundColor: '#ff9800', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
           🖨️ In Phiếu Nhập Kho</button>

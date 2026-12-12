@@ -52,6 +52,36 @@ const chartInstance = useRef(null);
       alert("Lỗi khi lưu dữ liệu lên hệ thống: " + error.message);
     }
   };
+  
+  // 🌟 PHÍM TẮT TOÀN TRANG: ESC để Quay lại (hoặc đóng ảnh), ENTER để Lưu cập nhật
+useEffect(() => {
+  const handleKeyDown = (event) => {
+    // 1. Phím Escape: Đóng ảnh phóng to trước, nếu không có thì Quay lại trang trước
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (previewImage) {
+        setPreviewImage(null);
+      } else if (typeof onBack === 'function') {
+        onBack();
+      }
+    }
+
+    // 2. Phím Enter: Kích hoạt Lưu cập nhật nhà cung cấp
+    if (event.key === 'Enter') {
+      // Bỏ qua nếu đang gõ trong ô nhiều dòng (textarea) hoặc đang xem ảnh phóng to
+      if (document.activeElement?.tagName === 'TEXTAREA' || previewImage) return;
+
+      event.preventDefault();
+      handleUpdateSupplier(event);
+    }
+  };
+
+  window.addEventListener('keydown', handleKeyDown);
+  return () => {
+    window.removeEventListener('keydown', handleKeyDown);
+  };
+}, [previewImage, onBack, supplier]); // Giữ 'supplier' để luôn lấy dữ liệu mới nhất khi bấm Enter
+
 
 // 📊 1. LOGIC XỬ LÝ GỘP TỔNG GIÁ TRỊ NHẬP HÀNG THEO TỪNG NĂM
 const yearlyImportStatistics = (() => {
@@ -144,24 +174,24 @@ if (!supplier || !supplier_id) {
         Vui lòng kiểm tra lại liên kết dữ liệu hoặc bấm nút quay lại bên dưới.
       </p>
       <button type="button" onClick={onBack} style={{ backgroundColor: '#64748b', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
-        ⬅️ Quay lại trang lịch sử
+        ⬅️ Quay lại 
       </button>
     </div>
   );
 }
   return (
-    <div style={{ padding: '25px', fontFamily: 'Arial, sans-serif', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', backgroundColor: '#fff', padding: '12px 20px', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-        <button type="button" onClick={onBack} style={{ backgroundColor: '#64748b', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '5px' }}>
-          ⬅️ Quay lại trang trước
+    <div style={{ padding: '10px', fontFamily: 'Arial, sans-serif', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', backgroundColor: '#fff', padding: '12px 10px', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <button type="button" onClick={onBack} style={{ backgroundColor: '#64748b', color: '#fff', border: 'none', padding: '10px 10px', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '5px' }}>
+          ⬅️ Quay lại (esc)
         </button>
-        <button type="button" onClick={handleUpdateSupplier} style={{ backgroundColor: '#e65100', color: '#fff', border: 'none', padding: '10px 24px', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.95rem', boxShadow: '0 2px 5px rgba(230,81,0,0.2)' }}>
-          💾 Lưu cập nhật thay đổi
+        <button type="button" onClick={handleUpdateSupplier} style={{ backgroundColor: '#e65100', color: '#fff', border: 'none', padding: '10px 10px', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.95rem', boxShadow: '0 2px 5px rgba(230,81,0,0.2)' }}>
+          💾 Lưu cập nhật
         </button>
       </div>
 
       <div style={{ backgroundColor: '#fff', padding: '25px', borderRadius: '8px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)', marginBottom: '30px' }}>
-        <h3 style={{ margin: '0 0 20px 0', color: '#0f172a', borderBottom: '2px solid #e2e8f0', paddingBottom: '10px' }}>📋 Bảng thông tin chi tiết & Sửa nhà cung cấp</h3>
+        <h3 style={{ margin: '0 0 20px 0', color: '#0f172a', borderBottom: '2px solid #e2e8f0', paddingBottom: '10px' }}>📋 Thông tin chi tiết nhà cung cấp</h3>
         <form onSubmit={handleUpdateSupplier}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
             <div>
@@ -186,7 +216,7 @@ if (!supplier || !supplier_id) {
             </div>
           </div>
           <div style={{ marginTop: '10px', marginBottom: '20px', padding: '15px', border: '1px dashed #cbd5e1', borderRadius: '6px', backgroundColor: '#f8fafc' }}>
-            <strong style={{ display: 'block', marginBottom: '12px', color: '#475569', fontSize: '0.85rem' }}>Hình ảnh hóa đơn / Chứng từ nhập kho Nhà CC:</strong>
+            <strong style={{ display: 'block', marginBottom: '12px', color: '#475569', fontSize: '0.85rem' }}>Hình ảnh Nhà CC:</strong>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '15px' }}>
               {supplier.supplier_image ? (
                 supplier.supplier_image.split(',').filter(Boolean).map((imgUrl, index) => (

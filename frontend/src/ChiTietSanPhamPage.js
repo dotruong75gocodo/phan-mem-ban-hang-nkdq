@@ -51,6 +51,29 @@ function ChiTietSanPhamPage({ productCodeFromParent, onBack, onViewOrderDetail, 
     setCurrentImportPage(1);
     setCurrentExportPage(1);
   }, [product_code]);
+  
+  // 🌟 PHÍM TẮT ESCAPE: Đóng ảnh phóng to (nếu đang mở) hoặc Quay lại trang trước
+useEffect(() => {
+  const handleKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      // 1. Nếu đang xem ảnh phóng to thì tắt ảnh trước
+      if (previewImage) {
+        setPreviewImage(null);
+        return;
+      }
+      // 2. Nếu không mở ảnh thì gọi hàm quay lại trang trước
+      if (typeof onBack === 'function') {
+        onBack();
+      }
+    }
+  };
+
+  window.addEventListener('keydown', handleKeyDown);
+  return () => {
+    window.removeEventListener('keydown', handleKeyDown);
+  };
+}, [previewImage, onBack]);
 
   // Hàm xử lý gửi yêu cầu cập nhật thông tin sản phẩm về Backend
   // ✅ CODE MỚI: LƯU XONG Ở LẠI CHÍNH TRANG ĐÓ
@@ -97,7 +120,7 @@ const handleUpdateProduct = async (e) => {
         borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '5px'
       }}
     >
-      ⬅️ Quay lại trang truoc
+      ⬅️ Quay lại (esc)
     </button>
 
     {/* Nút Lưu bên phải (Đã bỏ div bọc ngoài không cần thiết) */}

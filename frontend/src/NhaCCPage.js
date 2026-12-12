@@ -139,7 +139,7 @@ function NhaCCPage({ onViewDetail }) {
   };
   return (
     <div style={{ padding: '20px', fontFamily: 'Arial, sans-serif' }}>
-      <h2>DANH MỤC QUẢN LÝ NHÀ CUNG CẤP</h2>
+     
       
       {isFormOpen && (
         <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 2000 }}>

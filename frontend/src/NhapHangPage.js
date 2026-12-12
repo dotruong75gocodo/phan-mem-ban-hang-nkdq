@@ -193,11 +193,11 @@ const handleSubmitPurchase = async (e) => {
 
 
   return (
-    <div style={{ padding: '10px', fontFamily: 'Arial, sans-serif' }}>
-      <h2 style={{ textAlign: 'center', marginTop: '5px',color: '#010b15' }}> NHẬP HÀNG</h2>
+    <div style={{ padding: '5px', fontFamily: 'Arial, sans-serif' }}>
+      
       
       {/* Nút Đóng / Mở Khung Tạo Đơn Tốc Hành */}
-<div style={{ marginBottom: '10px', textAlign: 'CENTER' }}>
+<div style={{ marginBottom: '5px', textAlign: 'CENTER' }}>
   <button
     type="button"
     onClick={() => {
@@ -212,7 +212,7 @@ const handleSubmitPurchase = async (e) => {
       }
     }}
     style={{
-      padding: '10px 20px',
+      padding: '5px 5px',
       backgroundColor: showCreateForm ? '#dc3545' : '#28a745',
       color: '#fff', border: 'none', borderRadius: '5px',
       cursor: 'pointer', fontWeight: 'bold', fontSize: '1rem',
@@ -407,7 +407,7 @@ const handleSubmitPurchase = async (e) => {
           
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flex: 1 }}>
             <h3 style={{ margin: 0, color: '#333', whiteSpace: 'nowrap' }}>
-              📜 LỊCH SỬ NHẬP HÀNG</h3>
+              📜 NHẬP HÀNG</h3>
             
             <div style={{ position: 'relative', width: '40%', minWidth: '260px' }}>
               <input 

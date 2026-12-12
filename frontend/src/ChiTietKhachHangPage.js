@@ -49,6 +49,38 @@ const chartInstance = useRef(null);
       fetchData();
     }
   }, [customer_name]);
+  
+      // 🌟 PHÍM TẮT: ESCAPE để quay lại / ENTER để lưu cập nhật thông tin khách hàng
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      // 1. Nhấn ESCAPE: Đóng ảnh phóng to hoặc Quay lại trang trước
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (previewImage) {
+          setPreviewImage(null);
+        } else if (typeof onBack === 'function') {
+          onBack();
+        }
+      }
+
+      // 2. Nhấn ENTER: Lưu cập nhật khách hàng
+      if (event.key === 'Enter') {
+        // Bỏ qua nếu đang mở ảnh phóng to hoặc đang gõ trong ô ghi chú nhiều dòng (TEXTAREA)
+        if (previewImage || document.activeElement?.tagName === 'TEXTAREA') return;
+
+        event.preventDefault();
+        handleUpdateCustomer(event);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [previewImage, onBack, customer]); // 👈 Nhớ thêm 'customer' vào đây để lấy dữ liệu mới nhất khi lưu
+
+
+
 
   // Hàm xử lý gửi yêu cầu cập nhật thông tin khách hàng về Backend
     // Hàm xử lý gửi yêu cầu cập nhật thông tin khách hàng về Backend
@@ -178,7 +210,7 @@ useEffect(() => {
           onClick={onBack}
           style={{ backgroundColor: '#64748b', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '5px' }}
         >
-          ⬅️ Quay lại trang trước
+          ⬅️ Quay lại (esc)
         </button>
 
         <div>

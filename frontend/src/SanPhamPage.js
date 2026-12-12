@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios'; 
 
 function SanPhamPage(props) {
@@ -12,6 +12,8 @@ const [search, setSearch] = useState(() => {
 const [searchTerm, setSearchTerm] = useState(() => {
   return localStorage.getItem('last_product_search') || '';
 });
+
+const searchInputRef = useRef(null);
 
 const [filterSpec, setFilterSpec] = useState(() => {
   return localStorage.getItem('last_product_filter_spec') || '';
@@ -219,6 +221,23 @@ useEffect(() => {
   return () => clearTimeout(delayDebounceFn);
 }, [searchTerm]);
 
+useEffect(() => {
+  const handleGlobalF2 = (e) => {
+    if (e.key === 'F2') {
+      e.preventDefault();
+      // Nếu đang mở popup Thêm/Sửa hoặc Sửa giá hàng loạt thì không nhảy ra ngoài
+      if (isFormOpen || showBulkModal) return;
+
+      if (searchInputRef.current) {
+        searchInputRef.current.focus();
+        searchInputRef.current.select(); // Bôi đen sẵn chữ cũ để gõ tìm mới luôn
+      }
+    }
+  };
+
+  window.addEventListener('keydown', handleGlobalF2);
+  return () => window.removeEventListener('keydown', handleGlobalF2);
+}, [isFormOpen, showBulkModal]);
     
     // 🌟 TÍNH NĂNG MỚI: Nhấn ESC để đóng form nhanh / Nhấn Enter để xác nhận Lưu hoặc Cập nhật
   useEffect(() => {
@@ -247,6 +266,7 @@ useEffect(() => {
     if (isFormOpen) {
       window.addEventListener('keydown', handlePlatformKeys);
     }
+
 
 
     return () => {
@@ -460,8 +480,8 @@ const handleInlineSave = async (productCode, field, finalValue) => {
     }
   };
     return (
-    <div style={{ padding: '20px', fontFamily: 'Arial, sans-serif' }}>
-      <h2 style={{ textAlign: 'center', marginTop: '5px' }}>QUẢN LÝ SẢN PHẨM</h2>
+    <div style={{ padding: '10px', fontFamily: 'Arial, sans-serif' }}>
+      
 
 
       {/* 🌟 CẬP NHẬT: KHỐI FORM HIỆN RA RIÊNG BIỆT NẰM NỔI LÊN TRÊN MÀN HÌNH (POPUP MODAL) */}
@@ -788,8 +808,9 @@ const handleInlineSave = async (productCode, field, finalValue) => {
   
   <div style={{ position: 'relative', width: '30%' }}>
     <input 
+    ref={searchInputRef}
       type="text" 
-      placeholder="Tìm kiếm nhanh từ database..." 
+      placeholder="Tìm kiếm nhanh từ database (F2)..." 
       value={searchTerm} 
       onChange={handleSearchChange} 
       

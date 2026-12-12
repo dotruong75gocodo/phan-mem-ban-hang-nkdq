@@ -68,11 +68,11 @@ const [previewImage, setPreviewImage] = useState(null); // Lưu url ảnh đang 
   };
 
   return (
-    <div style={{ padding: '20px', fontFamily: 'Arial, sans-serif', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
-      <h2 style={{ color: '#1e293b', marginBottom: '20px' }}>🖼️ BỘ SƯU TẬP ALBUM ẢNH SẢN PHẨM</h2>
+    <div style={{ padding: '10px', fontFamily: 'Arial, sans-serif', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
+     
 
       {/* THANH CÔNG CỤ: TÌM KIẾM VÀ BỘ LỌC ĐỒNG BỘ */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '20px', flexWrap: 'wrap', backgroundColor: '#fff', padding: '15px', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '10px', flexWrap: 'wrap', backgroundColor: '#fff', padding: '15px', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
         <div>
           <strong>Tìm kiếm: </strong>
           <input

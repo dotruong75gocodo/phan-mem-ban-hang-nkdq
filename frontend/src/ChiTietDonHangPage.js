@@ -299,7 +299,8 @@ useEffect(() => {
 
     const handleEscapeKey = (event) => {
       if (event.key === 'Escape') {
-        // 1. Tắt dropdown khách hàng thông minh (Logic cũ của bạn)
+       event.preventDefault();
+       if (showAddPopup || showEditPopup || showCopyPopup) {
         
         // 2. Tắt lập tức tất cả các cửa sổ Popup đang mở trên giao diện
         setShowAddPopup(false);   // Tắt cửa sổ Thêm mới vật tư
@@ -308,7 +309,19 @@ useEffect(() => {
         
         // 3. Reset lại chỉ số hàng vật tư đang tương tác về trống
         setEditingRowIndex(null);
+        return;
       }
+      if (typeof onBack === 'function') {
+          onBack();
+        }
+      }
+      // 🌟 NHẤN F1 ĐỂ KÍCH HOẠT NÚT chup HÓA ĐƠN
+if (event.key === 'F1') {
+  event.preventDefault();
+  if (!showAddPopup && !showEditPopup && !showCopyPopup) {
+    document.getElementById('btn-chup-hd')?.click();
+  }
+}
 
 // NHẤN F2 ĐỂ MỞ NHANH POPUP THÊM SẢN PHẨM (BỔ SUNG MỚI)
     if (event.key === 'F2') {
@@ -318,6 +331,13 @@ useEffect(() => {
   }
 }
 
+// 🌟 NHẤN F4 ĐỂ KÍCH HOẠT NÚT IN HÓA ĐƠN
+if (event.key === 'F4') {
+  event.preventDefault();
+  if (!showAddPopup && !showEditPopup && !showCopyPopup) {
+    document.getElementById('btn-in-hd')?.click();
+  }
+}
 
  // 🌟 ĐOẠN 2: XỬ LÝ PHÍM ENTER THÔNG MINH THEO TỪNG VÙNG
       if (event.key === 'Enter') {
@@ -1972,15 +1992,16 @@ const handleDeleteCurrentOrder = async () => {
       onClick={onBack} 
       style={{ padding: '8px 16px', backgroundColor: '#6c757d', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}
     >
-      ⬅️ Quay lại
+      ⬅️ Quay lại (esc)
     </button>
         <h2 style={{ color: '#007bff', margin: 0 }}>🛠️ CT ĐƠN HÀNG: {orderInfo.order_id}</h2>
        
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
     
-   {/* 1. NÚT in dh */}
-{/* 🌟 NÚT IN ĐƠN HÀNG - FIX LỖI HIỂN THỊ TÊN SẢN PHẨM ĐƠN CŨ & TÌM KIẾM */}
+   {/* 1. NÚT chup dh */}
+{/* 🌟 NÚT chup ĐƠN HÀNG - FIX LỖI HIỂN THỊ TÊN SẢN PHẨM ĐƠN CŨ & TÌM KIẾM */}
 <button
+id="btn-chup-hd"
   onClick={() => {
     // Hàm phụ trợ định dạng số: Có lẻ thì hiện tối đa 2 số thập phân, tròn thì hiện số nguyên
     const formatSmartNum = (val) => {
@@ -2178,12 +2199,13 @@ const handleDeleteCurrentOrder = async () => {
     printWindow.document.close();
   }}
 >
-  Chụp hd
+  Chụp hd(F1)
 </button>
 
 
 {/* 🌟 NÚT IN ĐƠN HÀNG HOÀN CHỈNH - ĐÃ THÊM DÒNG TIỀN KHÁCH TRẢ & FIX LỀ SÁT MÉP */}
 <button
+id="btn-in-hd"
   onClick={() => {
     // 1. Hàm định dạng số tiền VND (.toLocaleString)
     const formatSmartNum = (val) => {
@@ -2313,7 +2335,7 @@ const handleDeleteCurrentOrder = async () => {
   }}
   style={{ padding: '8px 16px', backgroundColor: '#007bff', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}
 >
-  🖨️ In ĐH
+  🖨️ In ĐH(F4)
 </button>
 
    
@@ -2350,8 +2372,8 @@ const handleDeleteCurrentOrder = async () => {
       </div>
 
       {/* THÔNG TIN CHUNG - ĐỒNG BỘ ĐƠN HÀNG CHA */}
-      <h3 style={{ color: '#333', marginBottom: '10px' }}>ℹ️ Thông tin chung đơn hàng</h3>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '15px', marginBottom: '30px', backgroundColor: '#f8f9fa', padding: '15px', borderRadius: '6px' }}>
+     
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px', marginBottom: '30px', backgroundColor: '#f8f9fa', padding: '12px', borderRadius: '6px' }}>
         
 {/* 🌟 KHU VỰC HIỂN THỊ THÔNG TIN KHÁCH HÀNG (ĐÃ ĐÓNG BĂNG ĐỂ BẢO VỆ BẢNG GIÁ) */}
 <div style={{ position: 'relative' }}>
@@ -2517,9 +2539,9 @@ const handleDeleteCurrentOrder = async () => {
 
 
 {/* Ô Ghi chú nằm ngay kế bên và tự giãn rộng chiếm nốt 3 cột còn lại */}
-<div style={{ gridColumn: 'span 2' }}>
+<div>
   <label style={{ display: 'block', fontWeight: 'bold', fontSize: '0.85rem', color: '#475569', marginBottom: '5px' }}>
-    Ghi Chú Đơn Hàng:
+    Ghi Chú:
   </label>
   {/* 🌟 ĐỔI TỪ INPUT SANG TEXTAREA ĐỂ CHO PHÉP XUỐNG DÒNG */}
   <textarea
@@ -2543,6 +2565,7 @@ const handleDeleteCurrentOrder = async () => {
 </div>
 
       </div>
+      
             {/* DANH SÁCH BẢNG SẢN PHẨM CON ĐỒNG BỘ HOÀN TOÀN CẤU TRÚC TÌM KIẾM */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
         <h3 style={{ color: '#333', margin: 0 }}> Danh sách sản phẩm</h3>
