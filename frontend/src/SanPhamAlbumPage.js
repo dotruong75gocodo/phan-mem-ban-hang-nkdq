@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 function SanPhamAlbumPage(props) {
   const [products, setProducts] = useState([]);
@@ -11,7 +11,7 @@ function SanPhamAlbumPage(props) {
   const [limit, setLimit] = useState(20); // Mặc định hiển thị lưới 20 ảnh/trang
   const [pagination, setPagination] = useState({ currentPage: 1, totalPages: 1, totalItems: 0 });
 const [previewImage, setPreviewImage] = useState(null); // Lưu url ảnh đang muốn phóng to
-
+const searchInputRef = useRef(null);
   // 1. Hàm tải danh sách sản phẩm khớp 100% cấu trúc dữ liệu Backend của bạn
   const fetchProducts = async (page = 1, currentSearch = search, currentLimit = limit) => {
     try {
@@ -61,6 +61,46 @@ const [previewImage, setPreviewImage] = useState(null); // Lưu url ảnh đang 
     return () => clearTimeout(delayDebounceFn);
   }, [searchTerm]);
 
+  // 👉 LẮNG NGHE PHÍM TẮT F2 (FOCUS TÌM KIẾM) & ESCAPE (ĐÓNG ẢNH / THOÁT TÌM KIẾM)
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // 1. Nhấn F2: Focus vào ô tìm kiếm và bôi đen sẵn chữ cũ (nếu có)
+      if (e.key === 'F2') {
+        e.preventDefault();
+        if (previewImage) {
+          setPreviewImage(null); // Đóng ảnh nếu đang phóng to
+        }
+        if (searchInputRef.current) {
+          searchInputRef.current.focus();
+          searchInputRef.current.select();
+        }
+      }
+
+      // 2. Nhấn Escape: Ưu tiên đóng ảnh phóng to trước, sau đó mới thoát tìm kiếm
+      if (e.key === 'Escape') {
+        if (previewImage) {
+          e.preventDefault();
+          setPreviewImage(null); // Tắt popup xem ảnh
+          return;
+        }
+
+        // Nếu đang đứng trong ô tìm kiếm hoặc có từ khóa tìm kiếm -> Xóa từ khóa & bỏ focus
+        if (document.activeElement === searchInputRef.current || searchTerm !== '') {
+          e.preventDefault();
+          setSearchTerm('');
+          setSearch('');
+          if (searchInputRef.current) {
+            searchInputRef.current.blur();
+          }
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [previewImage, searchTerm]);
+
+
   const handleRowClick = (product) => {
     if (props.onViewDetail) {
       props.onViewDetail(product.product_code);
@@ -76,8 +116,9 @@ const [previewImage, setPreviewImage] = useState(null); // Lưu url ảnh đang 
         <div>
           <strong>Tìm kiếm: </strong>
           <input
+           ref={searchInputRef}
             type="text"
-            placeholder="Tìm mã hoặc tên sản phẩm..."
+            placeholder="Tìm mã hoặc tên sản phẩm (F2)..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{ padding: '8px 12px', borderRadius: '4px', border: '1px solid #cbd5e1', width: '250px' }}
